@@ -1,3 +1,10 @@
+2026-11-22  Niels Möller  <nisse@lysator.liu.se>
+
+	* rsa-sign-tr.c (rsa_compute_root_tr): Check up front that input m
+	is in range. Fixes overwrite on signing path (e.g.,
+	rsa_sha1_sign_digest_tr), when given a private key with p*q > n,
+	not consistent with the public key. Reported by Stephan Skrobisch.
+
 2026-11-15  Niels Möller  <nisse@lysator.liu.se>
 
 	From Tim Kosse:

@@ -356,6 +356,10 @@ rsa_compute_root_tr(const struct rsa_public_key *pub,
   mp_size_t nn = mpz_size(pub->n);
   int res;
 
+  /* Check that input is in range. */
+  if (mpz_sgn (m) < 0 || mpz_cmp (m, pub->n) >= 0)
+    return 0;
+
   TMP_GMP_ALLOC (l, nn);
   mpz_limbs_copy(l, m, nn);
 
