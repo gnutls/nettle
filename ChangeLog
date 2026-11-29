@@ -1,3 +1,17 @@
+2026-11-29  Peter Bortas  <zino@lysator.liu.se>
+
+	* testsuite/ecdh-test.c (test_dh): Mark the private keys as
+	undefined, to check that ecc_point_mul and ecc_point_mul_g are
+	side-channel silent.
+	(test_main): Skip the side-channel test with mini-gmp or extra
+	asserts, like the other ecc side-channel tests.
+	* testsuite/sc-ecdh-test: New test script.
+	* testsuite/Makefile.in (TS_SC_HOGWEED): Add sc-ecdh-test.
+	* ecc-mul-a.c (ecc_mul_a): Use assert_maybe for the check of the
+	initial window, which depends on the secret scalar.
+	* ecc-mul-a-eh.c (ecc_mul_a_eh): Likewise. Include
+	nettle-internal.h.
+
 2026-11-22  Niels Möller  <nisse@lysator.liu.se>
 
 	* rsa-sign-tr.c (rsa_compute_root_tr): Check up front that input m

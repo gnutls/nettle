@@ -139,7 +139,7 @@ ecc_mul_a (const struct ecc_curve *ecc,
   if (limb_index < ecc->p.size - 1)
     bits |= np[limb_index + 1] << (GMP_NUMB_BITS - shift);
 
-  assert (bits < TABLE_SIZE);
+  assert_maybe (bits < TABLE_SIZE);
 
   mpn_sec_tabselect (r, table, 3*ecc->p.size, TABLE_SIZE, bits);
   is_zero = IS_ZERO_SMALL (bits);

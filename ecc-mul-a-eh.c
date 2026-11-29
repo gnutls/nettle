@@ -37,6 +37,7 @@
 
 #include "ecc.h"
 #include "ecc-internal.h"
+#include "nettle-internal.h"
 
 /* Binary algorithm needs 6*ecc->p.size + scratch for ecc_add_ehh,
    total 10 ecc->p.size
@@ -133,7 +134,7 @@ ecc_mul_a_eh (const struct ecc_curve *ecc,
   if (limb_index < ecc->p.size - 1)
     bits |= np[limb_index + 1] << (GMP_NUMB_BITS - shift);
 
-  assert (bits < TABLE_SIZE);
+  assert_maybe (bits < TABLE_SIZE);
 
   mpn_sec_tabselect (r, table, 3*ecc->p.size, TABLE_SIZE, bits);
 
