@@ -116,16 +116,25 @@ test_dh (const char *name, const struct ecc_curve *ecc,
 
   ecc_point_init (&T, ecc);
 
+  /* The private keys are secret; the public keys and the shared
+     point are outputs. */
+  mark_bytes_undefined (ecc->p.size * sizeof (mp_limb_t), A_priv.p);
+  mark_bytes_undefined (ecc->p.size * sizeof (mp_limb_t), B_priv.p);
+
   ecc_point_mul_g (&T, &A_priv);
+  mark_bytes_defined (2*ecc->p.size * sizeof (mp_limb_t), T.p);
   check_point (name, "a g", &T, &A);
 
   ecc_point_mul (&T, &B_priv, &T);
+  mark_bytes_defined (2*ecc->p.size * sizeof (mp_limb_t), T.p);
   check_point (name, "b (a g)", &T, &S);
 
   ecc_point_mul_g (&T, &B_priv);
+  mark_bytes_defined (2*ecc->p.size * sizeof (mp_limb_t), T.p);
   check_point (name, "b g", &T, &B);
 
   ecc_point_mul (&T, &A_priv,  &T);
+  mark_bytes_defined (2*ecc->p.size * sizeof (mp_limb_t), T.p);
   check_point (name, "a (b g)", &T, &S);
 
   ecc_scalar_clear (&A_priv);
@@ -159,6 +168,10 @@ test_public_key (const char *label, const struct ecc_curve *ecc,
 void
 test_main(void)
 {
+#if NETTLE_USE_MINI_GMP || WITH_EXTRA_ASSERTS
+  if (test_side_channel)
+    SKIP();
+#endif
   test_public_key ("(0,0) with secp-192r1", &_nettle_secp_192r1, "0", "0", 0);
   test_public_key (
     "(P,0) with secp-192r1", &_nettle_secp_192r1,
