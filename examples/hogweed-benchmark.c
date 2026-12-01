@@ -1073,11 +1073,11 @@ struct ml_kem_ctx
   void (*generate)(uint8_t *pub, uint8_t *key,
 		   const uint8_t *seed,
 		   uint16_t *scratch);
-  void (*encap)(const uint8_t *pub,
+  int (*encap)(const uint8_t *pub,
 		uint8_t *secret, uint8_t *ciphertext,
 		void *random_ctx, nettle_random_func *random,
 		uint16_t *scratch);
-  void (*decap)(const uint8_t *key,
+  int (*decap)(const uint8_t *key,
 		uint8_t *secret,
 		const uint8_t *ciphertext,
 		uint16_t *scratch);
@@ -1117,10 +1117,11 @@ bench_ml_kem_init (unsigned size)
   ctx->generate (ctx->public_key, ctx->secret_key,
 		 seed, ctx->scratch);
 
-  ctx->encap (ctx->public_key,
-	      session_key, ctx->ciphertext,
-	      &ctx->lfib, (nettle_random_func *)knuth_lfib_random,
-	      ctx->scratch);
+  if (!ctx->encap (ctx->public_key,
+		   session_key, ctx->ciphertext,
+		   &ctx->lfib, (nettle_random_func *)knuth_lfib_random,
+		   ctx->scratch))
+    die ("Internal error, encap failed.\n");;
 
   return ctx;
 }
@@ -1146,9 +1147,10 @@ bench_ml_kem_encrypt (void *p)
   struct ml_kem_ctx *ctx = p;
   uint8_t session_key[ML_KEM_SESSION_KEY_SIZE];
 
-  ctx->encap (ctx->public_key, session_key, ctx->ciphertext,
-	      &ctx->lfib, (nettle_random_func *)knuth_lfib_random,
-	      ctx->scratch);
+  if (!ctx->encap (ctx->public_key, session_key, ctx->ciphertext,
+		   &ctx->lfib, (nettle_random_func *)knuth_lfib_random,
+		   ctx->scratch))
+      die ("Internal error, encap failed.\n");
 }
 
 static void
@@ -1156,8 +1158,9 @@ bench_ml_kem_decrypt (void *p)
 {
   struct ml_kem_ctx *ctx = p;
   uint8_t session_key[ML_KEM_SESSION_KEY_SIZE];
-  ctx->decap (ctx->secret_key, session_key, ctx->ciphertext,
-	      ctx->scratch);
+  if (!ctx->decap (ctx->secret_key, session_key, ctx->ciphertext,
+		   ctx->scratch))
+      die ("Internal error, decap failed.\n");
 }
 
 static void

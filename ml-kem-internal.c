@@ -486,23 +486,31 @@ full_encode (uint8_t *rp, const uint16_t *ap, unsigned k)
   assert (j == 384 * k);
 }
 
-/* Decodes 12-bit coefficients, and reduces mod Q. One "scalar" (256
-   coeffients) corresponds to 384 bytes input. */
-static void
+/* Decodes 12-bit coefficients. One "scalar" (256 coeffients)
+   corresponds to 384 bytes input. Coefficients are always reduced mod
+   Q. Returns 1 if all coeffients were in the canonical range 0 <= x <
+   Q before reduction, or 0 if any coeffient was non-canonical before
+   reduction. */
+static int
 full_decode (uint16_t *rp, const uint8_t *ap, unsigned k)
 {
   size_t i, j;
+  /* For valid coefficients, in the range 0 <= x < Q, all the
+     subtractions by Q below underflow. */
+  uint32_t canonical = ~(uint32_t) 0;
+
   for (i = j = 0; i < N*k; i += 2, j += 3)
     {
       uint8_t a1 = ap[j+1];
       uint32_t r;
 
-      r = (ap[j] | ((a1 & 0x0f) << 8)) - Q;
+      r = (ap[j] | ((uint32_t)(a1 & 0x0f) << 8)) - Q; canonical &= r;
       rp[i] = r + ((r >> 16) & Q);
-      r = ((ap[j+2] << 4) | (a1 >> 4)) - Q;
+      r = (((uint32_t)ap[j+2] << 4) | (a1 >> 4)) - Q; canonical &= r;
       rp[i+1] = r + ((r >> 16) & Q);
     }
   assert (j == 384 * k);
+  return canonical >> 31;
 }
 
 /* Compresses coeffients to d bits, and encodes them as a byte array
@@ -630,7 +638,7 @@ inner_encrypt_itch (const struct ml_kem_params *params)
   return N * (2 * params->k + 2);
 }
 
-static void
+static int
 inner_encrypt (const struct ml_kem_params *params,
 	       const uint8_t *pub,
 	       const uint8_t *msg,
@@ -662,7 +670,8 @@ inner_encrypt (const struct ml_kem_params *params,
   for (i = 0; i < params->k; i++)
     poly_into_ntt (r + i*N);
 
-  full_decode (t, pub, params->k);
+  if (!full_decode (t, pub, params->k))
+    return 0;
 
   vector_mul_ntt (v, t, r, params->k);
   poly_from_ntt (v);
@@ -698,6 +707,7 @@ inner_encrypt (const struct ml_kem_params *params,
 
   compress_encode (ciphertext + 32 * params->k * params->du,
 		   v, 1, params->dv);
+  return 1;
 }
 
 /* Scratch need is N * (2 * params->k + 1) */
@@ -776,7 +786,7 @@ _ml_kem_encap_itch (const struct ml_kem_params *params)
   return inner_encrypt_itch (params) + 64/2;
 }
 
-void
+int
 _ml_kem_encap (const struct ml_kem_params *params,
 	       const uint8_t *pub,
 	       uint8_t *secret, uint8_t *ciphertext,
@@ -798,7 +808,7 @@ _ml_kem_encap (const struct ml_kem_params *params,
   G2 (&hctx, 32, m, 32, buffer, buffer);
   memcpy (secret, buffer, 32);
 
-  inner_encrypt (params, pub, m, &hctx, seed, ciphertext, scratch);
+  return inner_encrypt (params, pub, m, &hctx, seed, ciphertext, scratch);
 }
 
 size_t
@@ -811,7 +821,7 @@ _ml_kem_decap_itch (const struct ml_kem_params *params)
   return inner_encrypt_itch (params) + (64 + params->ciphertext_size) / 2;
 }
 
-void
+int
 _ml_kem_decap (const struct ml_kem_params *params,
 	       const uint8_t *key,
 	       uint8_t *secret,
@@ -824,6 +834,15 @@ _ml_kem_decap (const struct ml_kem_params *params,
   struct sha3_ctx hctx;
   uint8_t *m, *seed, *buffer, *ciphertext2;
   int ok;
+
+  sha3_init (&hctx);
+
+  /* By the spec, the public key hash bundled into the key must be
+     recomputed and checked. */
+  H (&hctx, params->public_key_size, pub, (uint8_t *) scratch);
+  if (memcmp (h, scratch, 32) != 0)
+    return 0;
+
   /* First 32 bytes of the 64-byte buffer are copied out before
      calling inner_encrypt, so they can be reused as scratch. */
   buffer = (uint8_t *)(scratch + inner_encrypt_itch (params)) - 32;
@@ -831,17 +850,20 @@ _ml_kem_decap (const struct ml_kem_params *params,
   m = buffer + 64;
   ciphertext2 = buffer + 96;
 
-  sha3_init (&hctx);
-
   inner_decrypt (params, key, ciphertext, m, scratch);
 
   G2 (&hctx, 32, m, 32, h, buffer);
   memcpy (secret, buffer, 32);
-  inner_encrypt (params, pub, m, &hctx, seed, ciphertext2, scratch);
+
+  /* May fail due to public_key check in full_decode of the public key. */
+  if (!inner_encrypt (params, pub, m, &hctx, seed, ciphertext2, scratch))
+    return 0;
 
   /* Implicit rejection, with K2 = J(z || cipherText) */
   J2 (&hctx, 32, z, params->ciphertext_size, ciphertext, buffer);
 
   ok = memeql_sec (ciphertext, ciphertext2, params->ciphertext_size);
   cnd_memcpy (ok ^ 1, secret, buffer, 32);
+
+  return 1;
 }

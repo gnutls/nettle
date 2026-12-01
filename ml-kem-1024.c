@@ -78,15 +78,15 @@ ml_kem_1024_encap_itch (void)
   return _ml_kem_encap_itch (&_nettle_ml_kem_1024_params);
 }
 
-void
+int
 ml_kem_1024_encap (const uint8_t *pub,
 		  uint8_t *secret, uint8_t *ciphertext,
 		  void *random_ctx, nettle_random_func *random,
 		  uint16_t *scratch)
 {
-  _ml_kem_encap (&_nettle_ml_kem_1024_params,
-		 pub, secret, ciphertext,
-		 random_ctx, random, scratch);
+  return _ml_kem_encap (&_nettle_ml_kem_1024_params,
+			pub, secret, ciphertext,
+			random_ctx, random, scratch);
 }
 
 size_t
@@ -95,12 +95,12 @@ ml_kem_1024_decap_itch (void)
   return _ml_kem_decap_itch (&_nettle_ml_kem_1024_params);
 }
 
-void
+int
 ml_kem_1024_decap (const uint8_t *key,
 		  uint8_t *secret,
 		  const uint8_t *ciphertext,
 		  uint16_t *scratch)
 {
-  _ml_kem_decap (&_nettle_ml_kem_1024_params,
-		 key, secret, ciphertext, scratch);
+  return _ml_kem_decap (&_nettle_ml_kem_1024_params,
+			key, secret, ciphertext, scratch);
 }

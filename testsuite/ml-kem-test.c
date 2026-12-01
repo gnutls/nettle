@@ -46,12 +46,12 @@ struct ml_kem_alg {
 		   const uint8_t *seed,
 		   uint16_t *scratch);
   size_t (*encap_itch)(void);
-  void (*encap)(const uint8_t *pub,
+  int (*encap)(const uint8_t *pub,
 		uint8_t *secret, uint8_t *ciphertext,
 		void *random_ctx, nettle_random_func *random,
 		uint16_t *scratch);
   size_t (*decap_itch)(void);
-  void (*decap)(const uint8_t *key,
+  int (*decap)(const uint8_t *key,
 		uint8_t *secret,
 		const uint8_t *ciphertext,
 		uint16_t *scratch);
@@ -140,9 +140,9 @@ test_ml_kem_encap (const struct ml_kem_alg *alg,
 
   mark_bytes_undefined (seed->length, seed->data);
 
-  alg->encap (pk->data, secret2, ciphertext2,
-	      (void *)seed, (nettle_random_func *)random_from_seed,
-	      scratch);
+  ASSERT (alg->encap (pk->data, secret2, ciphertext2,
+		      (void *)seed, (nettle_random_func *)random_from_seed,
+		      scratch));
 
   mark_bytes_defined (alg->ciphertext_size, ciphertext2);
   mark_bytes_defined (sizeof(secret2), secret2);
@@ -170,7 +170,7 @@ test_ml_kem_decap (const struct ml_kem_alg *alg,
 
   mark_bytes_undefined (alg->inner_private_key_size, sk);
 
-  alg->decap (sk, secret2, ciphertext->data, scratch);
+  ASSERT (alg->decap (sk, secret2, ciphertext->data, scratch));
 
   mark_bytes_defined (sizeof(secret2), secret2);
 
@@ -238,12 +238,13 @@ test_ml_kem_pairwise (const struct ml_kem_alg *alg,
   free (scratch);
 
   scratch = xalloc (alg->encap_itch () * sizeof(uint16_t));
-  alg->encap (pub, secret, ciphertext,
-	      random_ctx, random, scratch);
+  ASSERT (alg->encap (pub, secret, ciphertext,
+		      random_ctx, random, scratch));
+
   free (scratch);
 
   scratch = xalloc (alg->decap_itch () * sizeof(uint16_t));
-  alg->decap (key, secret2, ciphertext, scratch);
+  ASSERT (alg->decap (key, secret2, ciphertext, scratch));
   free (scratch);
 
   ASSERT (MEMEQ (ML_KEM_SESSION_KEY_SIZE, secret2, secret));

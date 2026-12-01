@@ -77,7 +77,7 @@ ml_kem_768_generate_keypair (uint8_t *pub, uint8_t *key,
 size_t
 ml_kem_768_encap_itch (void);
 
-void
+int
 ml_kem_768_encap (const uint8_t *pub,
 		  uint8_t *secret, uint8_t *ciphertext,
 		  void *random_ctx, nettle_random_func *random,
@@ -86,7 +86,7 @@ ml_kem_768_encap (const uint8_t *pub,
 size_t
 ml_kem_768_decap_itch (void);
 
-void
+int
 ml_kem_768_decap (const uint8_t *key,
 		  uint8_t *secret,
 		  const uint8_t *ciphertext,
@@ -103,7 +103,7 @@ ml_kem_1024_generate_keypair (uint8_t *pub, uint8_t *key,
 size_t
 ml_kem_1024_encap_itch (void);
 
-void
+int
 ml_kem_1024_encap (const uint8_t *pub,
 		  uint8_t *secret, uint8_t *ciphertext,
 		  void *random_ctx, nettle_random_func *random,
@@ -112,7 +112,7 @@ ml_kem_1024_encap (const uint8_t *pub,
 size_t
 ml_kem_1024_decap_itch (void);
 
-void
+int
 ml_kem_1024_decap (const uint8_t *key,
 		  uint8_t *secret,
 		  const uint8_t *ciphertext,

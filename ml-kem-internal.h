@@ -73,7 +73,7 @@ _ml_kem_generate_keypair (const struct ml_kem_params *params,
 size_t
 _ml_kem_encap_itch (const struct ml_kem_params *params);
 
-void
+int
 _ml_kem_encap (const struct ml_kem_params *params,
 	       const uint8_t *pub,
 	       uint8_t *secret, uint8_t *ciphertext,
@@ -83,7 +83,7 @@ _ml_kem_encap (const struct ml_kem_params *params,
 size_t
 _ml_kem_decap_itch (const struct ml_kem_params *params);
 
-void
+int
 _ml_kem_decap (const struct ml_kem_params *params,
 	       const uint8_t *key,
 	       uint8_t *secret,
