@@ -129,6 +129,7 @@ test_ml_kem_encap (const struct ml_kem_alg *alg,
   uint8_t *ciphertext2;
   uint8_t secret2[32];
   uint16_t *scratch;
+  uint8_t *pk_non_canonical;
 
   ASSERT (pk->length == alg->public_key_size);
   ASSERT (seed->length == 32);
@@ -150,8 +151,18 @@ test_ml_kem_encap (const struct ml_kem_alg *alg,
   ASSERT (MEMEQ (ciphertext->length, ciphertext->data, ciphertext2));
   ASSERT (MEMEQ (secret->length, secret->data, secret2));
 
+  /* Check that encapsulation fails with a non-canonical coefficient. */
+  pk_non_canonical = xalloc (alg->public_key_size);
+  memcpy (pk_non_canonical, pk->data, alg->public_key_size);
+  /* Set top three bits of last coeffient makes it >= 0xe00 > Q */
+  pk_non_canonical[alg->public_key_size - 33] |= 0xe0;
+
+  ASSERT (!alg->encap (pk_non_canonical, secret2, ciphertext2,
+		       (void *)seed, (nettle_random_func *)random_from_seed,
+		       scratch));
   free (ciphertext2);
   free (scratch);
+  free (pk_non_canonical);
 }
 
 static void
