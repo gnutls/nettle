@@ -638,27 +638,29 @@ inner_encrypt_itch (const struct ml_kem_params *params)
   return N * (2 * params->k + 2);
 }
 
-static int
+/* Caller is responsible for decoding the public key (and handle
+   errors, when appropriate), and pass decoded "t" vector at the start
+   of the scratch space. */
+static void
 inner_encrypt (const struct ml_kem_params *params,
-	       const uint8_t *pub,
+	       const uint8_t *rho,
 	       const uint8_t *msg,
 	       struct sha3_ctx *hctx,
 	       const uint8_t *seed,
 	       uint8_t *ciphertext,
 	       uint16_t *scratch)
 {
-  const uint8_t *rho = pub + params->public_key_size - 32;
   uint16_t *r, *t, *u, *v, *e1, *e2, *scratch_out;
   size_t i;
 
   /* Scratch use:
      +-------+-------+---+---+
-     |  r,e  |  t,u  | v |   |
+     |  t,u  |  r,e  | v |   |
      +-------+-------+---+---+
         k N     k N    N   N scratch_out
    */
-  r = scratch;
-  t = scratch + N * params->k;
+  t = scratch;
+  r = scratch + N * params->k;
   v = scratch + N * 2*params->k;
   u = t; /* Reuse storage */
   e1 = r; /* Reuse storage */
@@ -669,9 +671,6 @@ inner_encrypt (const struct ml_kem_params *params,
 
   for (i = 0; i < params->k; i++)
     poly_into_ntt (r + i*N);
-
-  if (!full_decode (t, pub, params->k))
-    return 0;
 
   vector_mul_ntt (v, t, r, params->k);
   poly_from_ntt (v);
@@ -707,7 +706,6 @@ inner_encrypt (const struct ml_kem_params *params,
 
   compress_encode (ciphertext + 32 * params->k * params->du,
 		   v, 1, params->dv);
-  return 1;
 }
 
 /* Scratch need is N * (2 * params->k + 1) */
@@ -795,6 +793,10 @@ _ml_kem_encap (const struct ml_kem_params *params,
 {
   uint8_t *m, *seed, *buffer;
   struct sha3_ctx hctx;
+
+  if (!full_decode (scratch, pub, params->k))
+    return 0;
+
   /* First 32 bytes of the 64-byte buffer are copied out before
      calling inner_encrypt, so they can be reused as scratch. */
   buffer = (uint8_t *) (scratch + inner_encrypt_itch (params)) - 32;
@@ -808,7 +810,9 @@ _ml_kem_encap (const struct ml_kem_params *params,
   G2 (&hctx, 32, m, 32, buffer, buffer);
   memcpy (secret, buffer, 32);
 
-  return inner_encrypt (params, pub, m, &hctx, seed, ciphertext, scratch);
+  inner_encrypt (params, pub + params->public_key_size - 32,
+		 m, &hctx, seed, ciphertext, scratch);
+  return 1;
 }
 
 size_t
@@ -855,9 +859,9 @@ _ml_kem_decap (const struct ml_kem_params *params,
   G2 (&hctx, 32, m, 32, h, buffer);
   memcpy (secret, buffer, 32);
 
-  /* May fail due to public_key check in full_decode of the public key. */
-  if (!inner_encrypt (params, pub, m, &hctx, seed, ciphertext2, scratch))
-    return 0;
+  full_decode (scratch, pub, params->k);
+  inner_encrypt (params, pub + params->public_key_size - 32,
+		 m, &hctx, seed, ciphertext2, scratch);
 
   /* Implicit rejection, with K2 = J(z || cipherText) */
   J2 (&hctx, 32, z, params->ciphertext_size, ciphertext, buffer);
