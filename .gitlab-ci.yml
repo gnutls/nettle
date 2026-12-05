@@ -80,6 +80,7 @@ native/clang-32-bit:
   variables:
     EXTRA_CONFIGURE_ARGS: '--disable-assembler'
     CC: 'clang -m32'
+    CXX: '/bin/false'
 
 native/ubsan:
   extends: .native-build
