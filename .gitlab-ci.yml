@@ -74,6 +74,13 @@ native/clang:
     EXTRA_CONFIGURE_ARGS: '--disable-assembler'
     CC: clang
 
+native/clang-32-bit:
+  extends: .native-build
+  image: $BUILD_IMAGES:buildenv-clang
+  variables:
+    EXTRA_CONFIGURE_ARGS: '--disable-assembler'
+    CC: 'clang -m32'
+
 native/ubsan:
   extends: .native-build
   variables:
