@@ -1,3 +1,10 @@
+2026-12-05  Niels Möller  <nisse@lysator.liu.se>
+
+	Fix data-dependent branch instruction with clang, reported by
+	Peter Bortas.
+	* ml-kem-internal.c (inner_encrypt): Use volatile-declared
+	variable for message mask.
+
 2026-11-29  Peter Bortas  <zino@lysator.liu.se>
 
 	* testsuite/ecdh-test.c (test_dh): Mark the private keys as

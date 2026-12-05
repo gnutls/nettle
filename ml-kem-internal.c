@@ -690,7 +690,10 @@ inner_encrypt (const struct ml_kem_params *params,
       uint8_t b;
 
       for (b = msg[i], j = 0; j < 8; j++, b >>= 1)
-	e2[8*i+j] += - (b & 1) & INV2;
+	{
+	  volatile uint16_t mask = - (b & 1);
+	  e2[8*i+j] += mask & INV2;
+	}
     }
 
   for (i = 0; i < N; i++)
