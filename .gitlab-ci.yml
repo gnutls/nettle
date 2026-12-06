@@ -78,7 +78,7 @@ native/clang-32-bit:
   extends: .native-build
   image: $BUILD_IMAGES:buildenv-clang
   variables:
-    EXTRA_CONFIGURE_ARGS: '--disable-assembler'
+    EXTRA_CONFIGURE_ARGS: '--disable-assembler --enable-mini-gmp'
     CC: 'clang -m32'
     CXX: '/bin/false'
 
