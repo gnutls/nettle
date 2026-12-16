@@ -1,3 +1,35 @@
+2026-12-16  Niels Möller  <nisse@lysator.liu.se>
+
+	* ml-kem-internal.c (full_decode): Return 1 if all coefficients
+	were in canonical range prior to reduction, otherwise zero.
+	(inner_encrypt): Leave responsibility for decoding of the t vector
+	to the caller, and take rho as input rather than the full public key.
+	(_ml_kem_encap): Change return type from void to int, call
+	full_decode, and return failure if input public key coefficients
+	are not in canonical range.
+	(_ml_kem_decap): Change return type from void to int, recompute
+	embedded public key hash and return failure if not consistent.
+	Adapt to full_decode and inner_encrypt changes, ignoring return
+	value from full_decode.
+
+	* ml-kem-768.c (ml_kem_768_encap, ml_kem_768_decap): Change return
+	type from void to int.
+	* ml-kem-1024.c (ml_kem_1024_encap, ml_kem_1024_decap): Likewise.
+	* nettle.texinfo (ML-KEM): Document new return values.
+
+	* testsuite/ml-kem-test.c (test_ml_kem_encap): Check return value
+	from encapsulation function. Add test that changes one public key
+	coefficient to be non-canonical, and verifies that it is rejected.
+	(test_ml_kem_decap): Check return value from decapsulation
+	function. Add test that flips a bit in embedded public key or
+	hash, and verifies that the key is rejected.
+	(test_ml_kem_pairwise): Check return value from encapsulation and
+	decapsulation.
+
+	* examples/hogweed-benchmark.c (bench_ml_kem_init)
+	(bench_ml_kem_encrypt, bench_ml_kem_decrypt): Check return value
+	from encapsulation and decapsulation.
+
 2026-12-05  Niels Möller  <nisse@lysator.liu.se>
 
 	Fix data-dependent branch instruction with clang, reported by
