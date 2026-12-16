@@ -6090,13 +6090,14 @@ Compute the size of the scratch buffer @var{scratch} for generating an
 ML-KEM key pair.
 @end deftypefun
 
-@deftypefun void ml_kem_768_encap (const uint8_t *@var{pub}, uint8_t *@var{secret}, uint8_t *@var{ciphertext}, void *@var{random_ctx}, nettle_random_func *@var{random}, uint16_t *@var{scratch})
-@deftypefunx void ml_kem_1024_encap (const uint8_t *@var{pub}, uint8_t *@var{secret}, uint8_t *@var{ciphertext}, void *@var{random_ctx}, nettle_random_func *@var{random}, uint16_t *@var{scratch})
+@deftypefun int ml_kem_768_encap (const uint8_t *@var{pub}, uint8_t *@var{secret}, uint8_t *@var{ciphertext}, void *@var{random_ctx}, nettle_random_func *@var{random}, uint16_t *@var{scratch})
+@deftypefunx int ml_kem_1024_encap (const uint8_t *@var{pub}, uint8_t *@var{secret}, uint8_t *@var{ciphertext}, void *@var{random_ctx}, nettle_random_func *@var{random}, uint16_t *@var{scratch})
 Generate a session key @var{secret} and encapsulate it into ciphertext
 @var{ciphertext} for the recipient with public-key @var{pub}, using
 randomness-generator @var{random} with context @var{random_ctx}. The
 @var{scratch} buffer must be allocated by the caller, with scratch need
-determined by the corresponding itch function, below.
+determined by the corresponding itch function, below. Returns one on
+success, zero if the public fails required validation checks.
 @end deftypefun
 
 @deftypefun size_t ml_kem_768_encap_itch (void)
@@ -6104,12 +6105,16 @@ determined by the corresponding itch function, below.
 Compute the size of the scratch buffer @var{scratch} for ML-KEM encapsulation.
 @end deftypefun
 
-@deftypefun void ml_kem_768_decap (const uint8_t *@var{key}, uint8_t *@var{secret}, const uint8_t *@var{ciphertext}, uint16_t *@var{scratch})
-@deftypefunx void ml_kem_1024_decap (const uint8_t *@var{key}, uint8_t *@var{secret}, const uint8_t *@var{ciphertext}, uint16_t *@var{scratch})
+@deftypefun int ml_kem_768_decap (const uint8_t *@var{key}, uint8_t *@var{secret}, const uint8_t *@var{ciphertext}, uint16_t *@var{scratch})
+@deftypefunx int ml_kem_1024_decap (const uint8_t *@var{key}, uint8_t *@var{secret}, const uint8_t *@var{ciphertext}, uint16_t *@var{scratch})
 Decapsulate session key @var{secret} from ciphertext @var{ciphertext}
 using the private key @var{key}. The @var{scratch} buffer must be
 allocated by the caller, with scratch need determined by the
-corresponding itch function, below.
+corresponding itch function, below. Returns one on success, or zero if
+the input key fails required validation checks. Decapsulation can also
+fail in ways that require ``implicit rejection'': In this case, the
+@var{secret} output is assigned a random-looking value and the return
+value is one, indicating success.
 @end deftypefun
 
 @deftypefun size_t ml_kem_768_decap_itch (void)
