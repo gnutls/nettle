@@ -173,6 +173,7 @@ test_ml_kem_decap (const struct ml_kem_alg *alg,
 {
   uint8_t secret2[32];
   uint16_t *scratch;
+  uint8_t *invalid_sk;
 
   ASSERT (ciphertext->length == alg->ciphertext_size);
   ASSERT (secret->length == ML_KEM_SESSION_KEY_SIZE);
@@ -180,6 +181,7 @@ test_ml_kem_decap (const struct ml_kem_alg *alg,
   scratch = xalloc (alg->decap_itch () * sizeof(uint16_t));
 
   mark_bytes_undefined (alg->inner_private_key_size, sk);
+  mark_bytes_undefined (32, sk + alg->private_key_size - 32);
 
   ASSERT (alg->decap (sk, secret2, ciphertext->data, scratch));
 
@@ -187,6 +189,20 @@ test_ml_kem_decap (const struct ml_kem_alg *alg,
 
   ASSERT (MEMEQ (secret->length, secret->data, secret2));
 
+  invalid_sk = xalloc (alg->private_key_size);
+  /* Private key ends with 32 octets hash of the public key and 32
+     additional random octets used for implicit rejection. Modify last
+     octet if the public key hash. */
+  memcpy (invalid_sk, sk, alg->private_key_size);
+  ASSERT (alg->decap (invalid_sk, secret2, ciphertext->data, scratch));
+  invalid_sk[alg->private_key_size - 33] ^= 1;
+  ASSERT (!alg->decap (invalid_sk, secret2, ciphertext->data, scratch));
+  /* Modify last octet of public key. */
+  memcpy (invalid_sk, sk, alg->private_key_size);
+  invalid_sk[alg->private_key_size - 65] ^= 1;
+  ASSERT (!alg->decap (invalid_sk, secret2, ciphertext->data, scratch));
+
+  free (invalid_sk);
   free (scratch);
 }
 
